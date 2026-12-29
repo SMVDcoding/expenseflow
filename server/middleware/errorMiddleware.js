@@ -2,9 +2,15 @@ export default function errorHandler(error, req, res, next) {
   let status = error.status || 500;
   let message = status < 500 ? error.message : "Something went wrong";
 
-  if (error.name === "ValidationError" || error.name === "CastError") {
+  if (error.name === "ValidationError") {
     status = 400;
-    message = "Invalid input";
+    message = Object.values(error.errors)
+      .map((item) => item.message)
+      .join(", ");
+  }
+  if (error.name === "CastError") {
+    status = 400;
+    message = `Invalid value for ${error.path}`;
   }
   if (error.code === 11000) {
     status = 409;
