@@ -1,28 +1,78 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router";
 import { Plus } from "lucide-react";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import AddTransactionModal from "../transactions/AddTransactionModal";
-import { mockTransactions } from "../../data/mockTransactions";
+import {
+  fetchTransactions,
+  createTransaction,
+  removeTransaction,
+} from "../../api/transactions";
 
 export default function Layout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [transactions, setTransactions] = useState(mockTransactions);
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const addTransaction = (data) => {
-    setTransactions((previous) => [
-      { ...data, _id: Date.now().toString() },
-      ...previous,
-    ]);
+  useEffect(() => {
+    let ignore = false;
+
+    fetchTransactions()
+      .then((data) => {
+        if (!ignore) setTransactions(data);
+      })
+      .catch(() => {
+        if (!ignore) setLoadError("Could not load your transactions.");
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey]);
+
+  const retry = () => {
+    setLoading(true);
+    setLoadError("");
+    setReloadKey((key) => key + 1);
   };
 
-  const deleteTransaction = (id) => {
-    if (window.confirm("Delete this transaction?")) {
+  const addTransaction = async (details) => {
+    const saved = await createTransaction(details);
+    setTransactions((previous) => [saved, ...previous]);
+  };
+
+  const deleteTransaction = async (id) => {
+    if (!window.confirm("Delete this transaction?")) return;
+    setActionError("");
+    try {
+      await removeTransaction(id);
       setTransactions((previous) => previous.filter((item) => item._id !== id));
+    } catch {
+      setActionError("Could not delete the transaction. Please try again.");
     }
   };
+
+  let content = <Outlet context={{ transactions, deleteTransaction }} />;
+  if (loading)
+    content = <p className="text-slate-500">Loading transactions...</p>;
+  else if (loadError) {
+    content = (
+      <div className="text-rose-600">
+        {loadError}{" "}
+        <button onClick={retry} className="font-semibold underline">
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen">
@@ -33,12 +83,14 @@ export default function Layout() {
           <div className="mb-4 flex justify-end">
             <button
               onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+              disabled={loading || Boolean(loadError)}
+              className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
               <Plus className="h-4 w-4" /> Add Transaction
             </button>
           </div>
-          <Outlet context={{ transactions, deleteTransaction }} />
+          {actionError && <p className="mb-4 text-rose-600">{actionError}</p>}
+          {content}
         </main>
       </div>
       {isModalOpen && (

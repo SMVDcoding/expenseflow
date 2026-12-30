@@ -11,9 +11,10 @@ export default function AddTransactionModal({ onClose, onAdd }) {
     description: "",
     amount: "",
     category: "Food",
-    date: new Date().toLocaleDateString("en-CA"), // YYYY-MM-DD, local time
+    date: new Date().toLocaleDateString("en-CA"),
   });
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const handleKey = (event) => {
@@ -28,12 +29,11 @@ export default function AddTransactionModal({ onClose, onAdd }) {
     setForm((previous) => ({
       ...previous,
       [name]: value,
-      // A new type needs a matching category
       ...(name === "type" && { category: categories[value][0] }),
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const description = form.description.trim();
     const amount = Number(form.amount);
@@ -43,8 +43,17 @@ export default function AddTransactionModal({ onClose, onAdd }) {
       return;
     }
 
-    onAdd({ ...form, description, amount });
-    onClose();
+    setError("");
+    setSaving(true);
+    try {
+      await onAdd({ ...form, description, amount });
+      onClose();
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Could not save. Is the server running?"
+      );
+      setSaving(false);
+    }
   };
 
   return (
@@ -124,9 +133,10 @@ export default function AddTransactionModal({ onClose, onAdd }) {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-indigo-600 py-2 font-semibold text-white hover:bg-indigo-700"
+            disabled={saving}
+            className="w-full rounded-lg bg-indigo-600 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
           >
-            Save
+            {saving ? "Saving..." : "Save"}
           </button>
         </form>
       </div>
