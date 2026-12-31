@@ -29,6 +29,14 @@ export function AuthProvider({ children }) {
     loading,
     login: (details) => authenticate("/auth/login", details),
     register: (details) => authenticate("/auth/register", details),
+    updateProfile: async (details) => {
+      const res = await api.put("/auth/me", details);
+      setUser(res.data.data.user);
+    },
+    changePassword: async (details) => {
+      const res = await api.put("/auth/password", details);
+      localStorage.setItem("token", res.data.data.token);
+    },
     logout: () => {
       localStorage.removeItem("token");
       setUser(null);

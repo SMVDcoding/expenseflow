@@ -16,7 +16,7 @@ export default async function protect(req, res, next) {
   }
 
   const user = await User.findById(payload.id);
-  if (!user) return deny();
+  if (!user || payload.version !== user.tokenVersion) return deny();
 
   req.user = user;
   next();

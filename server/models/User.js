@@ -12,12 +12,14 @@ const userSchema = new mongoose.Schema(
       match: [/^\S+@\S+\.\S+$/, "Invalid email"],
     },
     passwordHash: { type: String, required: true, select: false },
+    tokenVersion: { type: Number, default: 0 },
   },
   {
     timestamps: true,
     toJSON: {
       transform: (doc, result) => {
         delete result.passwordHash;
+        delete result.tokenVersion;
         return result;
       },
     },
