@@ -1,7 +1,9 @@
-import { Trash2 } from "lucide-react";
+import { useOutletContext } from "react-router";
+import { Pencil, Trash2 } from "lucide-react";
 import { formatCurrency, formatDate } from "../../utils/format";
 
 export default function TransactionItem({ transaction, onDelete }) {
+  const { editTransaction } = useOutletContext();
   const { _id, type, description, amount, category, date } = transaction;
   const isIncome = type === "income";
 
@@ -22,6 +24,13 @@ export default function TransactionItem({ transaction, onDelete }) {
           {isIncome ? "+" : "-"}
           {formatCurrency(amount)}
         </span>
+        <button
+          onClick={() => editTransaction(transaction)}
+          aria-label={`Edit ${description}`}
+          className="text-slate-400 hover:text-indigo-600"
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
         <button
           onClick={() => onDelete(_id)}
           aria-label={`Delete ${description}`}

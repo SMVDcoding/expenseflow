@@ -5,13 +5,13 @@ import { categories } from "../../utils/categories";
 const inputStyle =
   "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2";
 
-export default function AddTransactionModal({ onClose, onAdd }) {
+export default function AddTransactionModal({ transaction, onClose, onSave }) {
   const [form, setForm] = useState({
-    type: "expense",
-    description: "",
-    amount: "",
-    category: "Food",
-    date: new Date().toLocaleDateString("en-CA"),
+    type: transaction?.type ?? "expense",
+    description: transaction?.description ?? "",
+    amount: transaction?.amount ?? "",
+    category: transaction?.category ?? "Food",
+    date: transaction?.date ?? new Date().toLocaleDateString("en-CA"),
   });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -46,7 +46,7 @@ export default function AddTransactionModal({ onClose, onAdd }) {
     setError("");
     setSaving(true);
     try {
-      await onAdd({ ...form, description, amount });
+      await onSave({ ...form, description, amount });
       onClose();
     } catch (err) {
       setError(
@@ -64,7 +64,9 @@ export default function AddTransactionModal({ onClose, onAdd }) {
         className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6"
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">Add Transaction</h2>
+          <h2 className="text-lg font-bold">
+            {transaction ? "Edit" : "Add"} Transaction
+          </h2>
           <button onClick={onClose} aria-label="Close">
             <X className="h-5 w-5" />
           </button>

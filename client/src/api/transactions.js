@@ -11,3 +11,8 @@ export const createTransaction = async (details) => {
 };
 
 export const removeTransaction = (id) => api.delete(`/transactions/${id}`);
+
+export const updateTransaction = async (id, details) => {
+  const res = await api.put(`/transactions/${id}`, details);
+  return res.data.data.transaction;
+};

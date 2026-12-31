@@ -7,12 +7,12 @@ import AddTransactionModal from "../transactions/AddTransactionModal";
 import {
   fetchTransactions,
   createTransaction,
+  updateTransaction,
   removeTransaction,
 } from "../../api/transactions";
-
 export default function Layout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modal, setModal] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -44,9 +44,16 @@ export default function Layout() {
     setReloadKey((key) => key + 1);
   };
 
-  const addTransaction = async (details) => {
-    const saved = await createTransaction(details);
-    setTransactions((previous) => [saved, ...previous]);
+  const saveTransaction = async (details) => {
+    if (modal === "new") {
+      const saved = await createTransaction(details);
+      setTransactions((previous) => [saved, ...previous]);
+    } else {
+      const saved = await updateTransaction(modal._id, details);
+      setTransactions((previous) =>
+        previous.map((item) => (item._id === saved._id ? saved : item))
+      );
+    }
   };
 
   const deleteTransaction = async (id) => {
@@ -59,8 +66,11 @@ export default function Layout() {
       setActionError("Could not delete the transaction. Please try again.");
     }
   };
-
-  let content = <Outlet context={{ transactions, deleteTransaction }} />;
+  let content = (
+    <Outlet
+      context={{ transactions, deleteTransaction, editTransaction: setModal }}
+    />
+  );
   if (loading)
     content = <p className="text-slate-500">Loading transactions...</p>;
   else if (loadError) {
@@ -82,7 +92,7 @@ export default function Layout() {
         <main className="p-4 lg:p-8">
           <div className="mb-4 flex justify-end">
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={() => setModal("new")}
               disabled={loading || Boolean(loadError)}
               className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
@@ -93,10 +103,11 @@ export default function Layout() {
           {content}
         </main>
       </div>
-      {isModalOpen && (
+      {modal && (
         <AddTransactionModal
-          onClose={() => setIsModalOpen(false)}
-          onAdd={addTransaction}
+          transaction={modal === "new" ? undefined : modal}
+          onClose={() => setModal(null)}
+          onSave={saveTransaction}
         />
       )}
     </div>
